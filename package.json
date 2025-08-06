@@ -4,8 +4,22 @@
   "description": "A Vite plugin that forwards browser console logs to the Vite dev server console",
   "main": "dist/vite-console-forward-plugin.js",
   "types": "dist/vite-console-forward-plugin.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/vite-console-forward-plugin.d.ts",
+      "import": "./dist/vite-console-forward-plugin.js",
+      "default": "./dist/vite-console-forward-plugin.js"
+    },
+    "./otel": {
+      "types": "./dist/vite-console-forward-plugin-otel.d.ts",
+      "import": "./dist/vite-console-forward-plugin-otel.js",
+      "default": "./dist/vite-console-forward-plugin-otel.js"
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "vite-console-forward-plugin.ts",
+    "vite-console-forward-plugin-otel.ts"
   ],
   "type": "module",
   "scripts": {
@@ -29,7 +43,7 @@
     "type": "git",
     "url": "https://github.com/mitsuhiko/vite-console-forward-plugin"
   },
-  "dependencies": {
+  "optionalDependencies": {
     "@opentelemetry/api-logs": "^0.52.0",
     "@opentelemetry/sdk-logs": "^0.52.0",
     "@opentelemetry/exporter-logs-otlp-http": "^0.52.0",

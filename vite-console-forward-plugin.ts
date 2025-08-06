@@ -10,10 +10,6 @@ interface LogEntry {
   userAgent?: string;
   stacks?: string[];
   extra?: any;
-  // Optional OTEL fields that can be added by the client
-  traceId?: string;
-  spanId?: string;
-  attributes?: Record<string, any>;
 }
 
 interface ClientLogRequest {
@@ -33,35 +29,6 @@ export interface ConsoleForwardOptions {
    * Console levels to forward (default: ['log', 'warn', 'error', 'info', 'debug'])
    */
   levels?: ("log" | "warn" | "error" | "info" | "debug")[];
-  /**
-   * OpenTelemetry configuration
-   */
-  otel?: {
-    enabled?: boolean;
-    endpoint?: string;
-    headers?: Record<string, string>;
-    serviceName?: string;
-    serviceVersion?: string;
-    environment?: string;
-    resourceAttributes?: Record<string, string | number | boolean>;
-    batchingOptions?: {
-      maxQueueSize?: number;
-      scheduledDelayMillis?: number;
-      exportTimeoutMillis?: number;
-      maxExportBatchSize?: number;
-    };
-    /**
-     * Authentication configuration
-     */
-    auth?: {
-      type?: "none" | "bearer" | "api-key" | "basic" | "custom";
-      token?: string; // For bearer token
-      apiKey?: string; // For API key auth
-      apiKeyHeader?: string; // Header name for API key (default: 'X-API-Key')
-      username?: string; // For basic auth
-      password?: string; // For basic auth
-    };
-  };
 }
 
 const logger = createLogger("info", {
@@ -112,25 +79,13 @@ export function consoleForwardPlugin(
 
     load(id) {
       if (id === resolvedVirtualModuleId) {
-        if (!enabled && !options.otel?.enabled) {
+        if (!enabled) {
           return "export default {};";
         }
 
         // Create the console forwarding code
         return `
 // Console forwarding module
-const config = ${JSON.stringify({
-          enabled,
-          endpoint,
-          levels,
-          otel: options.otel,
-        })};
-
-// Debug: expose config and OTEL objects globally
-window.__consoleForwardConfig = config;
-window.otelLogger = null;
-window.otelLoggerProvider = null;
-
 const originalMethods = {
   log: console.log.bind(console),
   warn: console.warn.bind(console),
@@ -143,128 +98,6 @@ const logBuffer = [];
 let flushTimeout = null;
 const FLUSH_DELAY = 100;
 const MAX_BUFFER_SIZE = 50;
-
-// OpenTelemetry imports and initialization
-let otelLogger = null;
-let otelLoggerProvider = null;
-
-async function initializeOTEL() {
-  if (!config.otel?.enabled) {
-    return null;
-  }
-  
-  try {
-    // Dynamic imports to reduce bundle size when not used
-    const [
-      { SeverityNumber },
-      { Resource },
-      { SemanticResourceAttributes },
-      { LoggerProvider, BatchLogRecordProcessor },
-      { OTLPLogExporter }
-    ] = await Promise.all([
-      import('@opentelemetry/api-logs'),
-      import('@opentelemetry/resources'),
-      import('@opentelemetry/semantic-conventions'),
-      import('@opentelemetry/sdk-logs'),
-      import('@opentelemetry/exporter-logs-otlp-http')
-    ]);
-    
-    const resource = new Resource({
-      [SemanticResourceAttributes.SERVICE_NAME]: config.otel.serviceName || 'vite-app',
-      [SemanticResourceAttributes.SERVICE_VERSION]: config.otel.serviceVersion || '1.0.0',
-      [SemanticResourceAttributes.DEPLOYMENT_ENVIRONMENT]: config.otel.environment || 'development',
-      ...config.otel.resourceAttributes
-    });
-    
-    // Build headers based on auth type
-    let headers = { ...config.otel.headers };
-    if (config.otel.auth) {
-      switch (config.otel.auth.type) {
-        case 'bearer':
-          if (config.otel.auth.token) {
-            headers['Authorization'] = \`Bearer \${config.otel.auth.token}\`;
-          }
-          break;
-        case 'api-key':
-          if (config.otel.auth.apiKey) {
-            const headerName = config.otel.auth.apiKeyHeader || 'X-API-Key';
-            headers[headerName] = config.otel.auth.apiKey;
-          }
-          break;
-        case 'basic':
-          if (config.otel.auth.username && config.otel.auth.password) {
-            const encoded = btoa(\`\${config.otel.auth.username}:\${config.otel.auth.password}\`);
-            headers['Authorization'] = \`Basic \${encoded}\`;
-          }
-          break;
-        // 'none' and 'custom' don't add headers automatically
-      }
-    }
-    
-    const otelLogExporter = new OTLPLogExporter({
-      url: config.otel.endpoint || 'http://localhost:4318/v1/logs',
-      headers
-    });
-    
-    const loggerProvider = new LoggerProvider({
-      resource,
-    });
-    
-    const batchProcessor = new BatchLogRecordProcessor(otelLogExporter, config.otel.batchingOptions);
-    loggerProvider.addLogRecordProcessor(batchProcessor);
-    
-    otelLoggerProvider = loggerProvider;
-    otelLogger = loggerProvider.getLogger('console-forward');
-    
-    // Store SeverityNumber for later use
-    window.__otelSeverityNumber = SeverityNumber;
-    
-    // Expose globally for debugging
-    window.otelLogger = otelLogger;
-    window.otelLoggerProvider = otelLoggerProvider;
-    
-    // Use original console to avoid infinite loop
-    originalMethods.info('[vite-console-forward] OpenTelemetry logger initialized successfully');
-    originalMethods.info('[vite-console-forward] Endpoint:', config.otel.endpoint);
-    originalMethods.info('[vite-console-forward] Service:', config.otel.serviceName);
-    return otelLogger;
-  } catch (error) {
-    originalMethods.error('[vite-console-forward] Failed to initialize OpenTelemetry:', error);
-    return null;
-  }
-}
-
-// Initialize OTEL on module load
-let otelInitPromise = null;
-if (config.otel?.enabled) {
-  otelInitPromise = initializeOTEL();
-}
-
-// Console level to OTEL severity mapping
-function getSeverityNumber(level) {
-  const SeverityNumber = window.__otelSeverityNumber;
-  if (!SeverityNumber) return 0;
-  
-  switch(level) {
-    case 'debug': return SeverityNumber.DEBUG;
-    case 'log': return SeverityNumber.INFO;
-    case 'info': return SeverityNumber.INFO;
-    case 'warn': return SeverityNumber.WARN;
-    case 'error': return SeverityNumber.ERROR;
-    default: return SeverityNumber.INFO;
-  }
-}
-
-function getSeverityText(level) {
-  switch(level) {
-    case 'debug': return 'DEBUG';
-    case 'log': return 'INFO';
-    case 'info': return 'INFO';
-    case 'warn': return 'WARN';
-    case 'error': return 'ERROR';
-    default: return 'INFO';
-  }
-}
 
 function createLogEntry(level, args) {
   const stacks = [];
@@ -320,50 +153,6 @@ async function sendLogs(logs) {
   }
 }
 
-async function exportToOTEL(entry) {
-  // Wait for initialization if still pending
-  if (otelInitPromise && !otelLogger) {
-    await otelInitPromise;
-  }
-  
-  if (!otelLogger) {
-    return;
-  }
-  
-  try {
-    const logRecord = {
-      severityNumber: getSeverityNumber(entry.level),
-      severityText: getSeverityText(entry.level),
-      body: entry.message,
-      attributes: {
-        'browser.url': entry.url,
-        'browser.user_agent': entry.userAgent,
-        'console.level': entry.level,
-        ...(entry.stacks?.length > 0 && { 'log.stacks': entry.stacks.join('\\n') }),
-        ...(entry.extra?.length > 0 && { 'log.extra': JSON.stringify(entry.extra) }),
-        ...entry.attributes
-      },
-      timestamp: entry.timestamp.getTime()
-    };
-    
-    // Add trace context if available
-    if (entry.traceId || entry.spanId) {
-      logRecord.context = {
-        traceId: entry.traceId,
-        spanId: entry.spanId
-      };
-    }
-    
-    otelLogger.emit(logRecord);
-  } catch (error) {
-    // Only log initialization errors once
-    if (!window.__otelErrorLogged) {
-      console.error('[vite-console-forward] Failed to export log to OTEL:', error);
-      window.__otelErrorLogged = true;
-    }
-  }
-}
-
 function flushLogs() {
   if (logBuffer.length === 0) return;
   const logsToSend = [...logBuffer];
@@ -376,19 +165,13 @@ function flushLogs() {
 }
 
 function addToBuffer(entry) {
-  // Local forwarding
-  if (config.enabled) {
-    logBuffer.push(entry);
-    if (logBuffer.length >= MAX_BUFFER_SIZE) {
-      flushLogs();
-    } else if (!flushTimeout) {
-      flushTimeout = setTimeout(flushLogs, FLUSH_DELAY);
-    }
+  logBuffer.push(entry);
+  if (logBuffer.length >= MAX_BUFFER_SIZE) {
+    flushLogs();
+    return;
   }
-  
-  // OTEL forwarding
-  if (config.otel?.enabled && otelLogger) {
-    exportToOTEL(entry);
+  if (!flushTimeout) {
+    flushTimeout = setTimeout(flushLogs, FLUSH_DELAY);
   }
 }
 
@@ -405,27 +188,15 @@ console.${level} = function(...args) {
   .join("")}
 
 // Cleanup handlers
-window.addEventListener("beforeunload", () => {
-  flushLogs();
-  // Force flush OTEL logs before page unload
-  if (otelLoggerProvider && otelLoggerProvider.forceFlush) {
-    otelLoggerProvider.forceFlush();
-  }
-});
+window.addEventListener("beforeunload", flushLogs);
 setInterval(flushLogs, 10000);
 
 export default { flushLogs };
         `;
       }
     },
+    
     configureServer(server) {
-      // Validate OTEL configuration on startup
-      if (options.otel?.enabled && !options.otel.endpoint) {
-        server.config.logger.info(
-          "OTEL enabled without endpoint specified. Using default: http://localhost:4318/v1/logs",
-        );
-      }
-
       // Add API endpoint to handle forwarded console logs
       server.middlewares.use(endpoint, (req, res, next) => {
         const request = req as IncomingMessage & { method?: string };

@@ -16,11 +16,39 @@ This plugin intercepts browser console logs (`console.log`, `console.warn`, `con
 
 ## Installation
 
-Since this is a single-file plugin, you can copy `vite-console-forward-plugin.ts` directly into your project, or install it as a local dependency.
+### Option 1: Just Copy the File (Zero Dependencies)
 
 ```bash
-npm install vite-console-forward-plugin
+# Copy the plugin file directly - no npm install needed!
+cp vite-console-forward-plugin.ts your-project/
 ```
+
+Then import from your local file:
+```typescript
+import { consoleForwardPlugin } from './vite-console-forward-plugin';
+```
+
+### Option 2: NPM Install
+
+```bash
+# Basic installation (zero dependencies for console forwarding)
+npm install vite-console-forward-plugin
+
+# With OpenTelemetry support (optional dependencies)
+npm install vite-console-forward-plugin
+npm install @opentelemetry/api-logs @opentelemetry/sdk-logs @opentelemetry/exporter-logs-otlp-http @opentelemetry/resources @opentelemetry/semantic-conventions
+```
+
+## Feature Comparison
+
+| Feature | Base Plugin (Copy/No Deps) | Full Plugin (NPM) |
+|---------|----------------------------|-------------------|
+| Forward console logs to dev server | ✅ | ✅ |
+| Zero dependencies | ✅ | ✅ (OTEL is optional) |
+| Can be copied as single file | ✅ | ❌ |
+| OpenTelemetry export support | ❌ | ✅ (if deps installed) |
+| Production monitoring | ❌ | ✅ |
+| Multiple auth methods | ❌ | ✅ |
 
 ## Usage
 
@@ -30,7 +58,7 @@ Add the plugin to your `vite.config.ts`:
 
 ```typescript
 import { defineConfig } from "vite";
-import { consoleForwardPlugin } from "./vite-console-forward-plugin";
+import { consoleForwardPlugin } from "vite-console-forward-plugin";
 
 export default defineConfig({
   plugins: [
@@ -52,7 +80,7 @@ export default defineConfig({
 
 ```typescript
 import { defineConfig } from "vite";
-import { consoleForwardPlugin } from "./vite-console-forward-plugin";
+import { consoleForwardPlugin } from "vite-console-forward-plugin/otel";
 
 export default defineConfig({
   plugins: [
