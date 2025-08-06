@@ -4,33 +4,135 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Console Forward Plugin Test</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2rem;
+      }
+      button {
+        margin: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+        cursor: pointer;
+      }
+      .test-section {
+        margin: 2rem 0;
+        padding: 1rem;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+      }
+      code {
+        background: #f4f4f4;
+        padding: 2px 4px;
+        border-radius: 3px;
+      }
+    </style>
   </head>
   <body>
     <h1>Console Forward Plugin Test</h1>
-    <p>This is the index.html file to test transformIndexHtml</p>
+    <p>Test the console forwarding functionality. Logs will be forwarded to the dev server console and/or configured backends.</p>
 
-    <button onclick="testLog()">Test Console Log</button>
+    <div class="test-section">
+      <h2>Basic Logging Tests</h2>
+      <button onclick="testBasicLogs()">Test All Log Levels</button>
+      <button onclick="testLogWithData()">Test Log with Extra Data</button>
+      <button onclick="testError()">Test Error with Stack Trace</button>
+    </div>
+
+    <div class="test-section">
+      <h2>Performance Tests</h2>
+      <button onclick="testBatchLogging()">Test Batch Logging (50 logs)</button>
+      <button onclick="testRapidLogging()">Test Rapid Logging</button>
+    </div>
+
+    <div class="test-section">
+      <h2>Edge Cases</h2>
+      <button onclick="testCircularReference()">Test Circular Reference</button>
+      <button onclick="testLargeObject()">Test Large Object</button>
+      <button onclick="testUnicodeAndEmoji()">Test Unicode & Emoji</button>
+    </div>
 
     <script type="module">
-      function fail() {
-        throw new Error("Test error from index.html");
-      }
+      // Make functions available globally
+      window.testBasicLogs = function() {
+        console.debug('Debug level message');
+        console.log('Log level message');
+        console.info('Info level message');
+        console.warn('Warning level message');
+        console.error('Error level message');
+      };
 
-      function testLog() {
-        console.log("Test log from index.html");
+      window.testLogWithData = function() {
+        const userData = {
+          userId: 123,
+          userName: 'testuser',
+          action: 'clicked_button',
+          metadata: {
+            timestamp: new Date().toISOString(),
+            browser: navigator.userAgent,
+            url: window.location.href
+          }
+        };
+        console.log('User action logged:', userData);
+      };
+
+      window.testError = function() {
         try {
-          fail();
-        } catch (e) {
-          console.error("Test error from index.html", e);
+          // Intentionally cause an error
+          const obj = null;
+          obj.nonExistentMethod();
+        } catch (error) {
+          console.error('Caught error with stack trace:', error);
         }
-      }
+      };
 
-      // Make testLog available globally
-      window.testLog = testLog;
+      window.testBatchLogging = function() {
+        console.log('Starting batch logging test...');
+        for (let i = 0; i < 50; i++) {
+          console.log(`Batch log message ${i + 1}/50`);
+        }
+        console.log('Batch logging test completed!');
+      };
+
+      window.testRapidLogging = function() {
+        console.log('Starting rapid logging test...');
+        let count = 0;
+        const interval = setInterval(() => {
+          console.log(`Rapid log ${++count}`);
+          if (count >= 20) {
+            clearInterval(interval);
+            console.log('Rapid logging test completed!');
+          }
+        }, 50);
+      };
+
+      window.testCircularReference = function() {
+        const obj = { name: 'Circular' };
+        obj.self = obj; // Create circular reference
+        console.log('Object with circular reference:', obj);
+      };
+
+      window.testLargeObject = function() {
+        const largeArray = Array(1000).fill(0).map((_, i) => ({
+          id: i,
+          value: Math.random(),
+          timestamp: Date.now()
+        }));
+        console.log('Large array with 1000 items:', largeArray);
+      };
+
+      window.testUnicodeAndEmoji = function() {
+        console.log('Unicode test: 你好世界 🌍 مرحبا بالعالم 🚀 Здравствуй, мир! 🎉');
+        console.warn('Warning with emoji: ⚠️ This is a warning!');
+        console.error('Error with emoji: ❌ Something went wrong!');
+      };
 
       // Auto-test on load
       setTimeout(() => {
-        console.log("Auto test from index.html");
+        console.log('Console forward test page loaded successfully!');
+        console.info('Click the buttons above to test different logging scenarios.');
       }, 1000);
     </script>
   </body>
