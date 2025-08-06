@@ -29,6 +29,13 @@
     "type": "git",
     "url": "https://github.com/mitsuhiko/vite-console-forward-plugin"
   },
+  "dependencies": {
+    "@opentelemetry/api-logs": "^0.52.0",
+    "@opentelemetry/sdk-logs": "^0.52.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.52.0",
+    "@opentelemetry/resources": "^1.25.0",
+    "@opentelemetry/semantic-conventions": "^1.25.0"
+  },
   "devDependencies": {
     "@playwright/test": "^1.53.1",
     "@types/node": "^24.0.7",

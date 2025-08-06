@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Logfire Integration Test</title>
+    <style>
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2rem;
+      }
+      button {
+        margin: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-size: 1rem;
+        cursor: pointer;
+      }
+      .test-section {
+        margin: 2rem 0;
+        padding: 1rem;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+      }
+      code {
+        background: #f4f4f4;
+        padding: 2px 4px;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Logfire Integration Test</h1>
+    <p>
+      This page tests the Logfire/OpenTelemetry integration for the console
+      forward plugin.
+    </p>
+
+    <div class="test-section">
+      <h2>Basic Logging Tests</h2>
+      <button onclick="testBasicLogs()">Test All Log Levels</button>
+      <button onclick="testLogWithData()">Test Log with Extra Data</button>
+      <button onclick="testError()">Test Error with Stack Trace</button>
+    </div>
+
+    <div class="test-section">
+      <h2>Performance Tests</h2>
+      <button onclick="testBatchLogging()">Test Batch Logging (50 logs)</button>
+      <button onclick="testRapidLogging()">Test Rapid Logging</button>
+    </div>
+
+    <div class="test-section">
+      <h2>Edge Cases</h2>
+      <button onclick="testCircularReference()">Test Circular Reference</button>
+      <button onclick="testLargeObject()">Test Large Object</button>
+      <button onclick="testUnicodeAndEmoji()">Test Unicode & Emoji</button>
+    </div>
+
+    <div class="test-section">
+      <h2>Instructions</h2>
+      <ol>
+        <li>
+          Set your Logfire API key:
+          <code>export VITE_LOGFIRE_API_KEY=your-key</code>
+        </li>
+        <li>
+          Run with Logfire config:
+          <code>npm run dev -- --config vite.config.logfire.ts</code>
+        </li>
+        <li>Open browser console to see initialization message</li>
+        <li>Click test buttons and check your Logfire dashboard</li>
+      </ol>
+    </div>
+
+    <script type="module">
+      // Make functions available globally
+      window.testBasicLogs = function () {
+        console.debug("Debug level message from Logfire test");
+        console.log("Log level message from Logfire test");
+        console.info("Info level message from Logfire test");
+        console.warn("Warning level message from Logfire test");
+        console.error("Error level message from Logfire test");
+      };
+
+      window.testLogWithData = function () {
+        const userData = {
+          userId: 123,
+          userName: "testuser",
+          action: "clicked_button",
+          metadata: {
+            timestamp: new Date().toISOString(),
+            browser: navigator.userAgent,
+            url: window.location.href,
+          },
+        };
+        console.log("User action logged:", userData);
+      };
+
+      window.testError = function () {
+        try {
+          // Intentionally cause an error
+          const obj = null;
+          obj.nonExistentMethod();
+        } catch (error) {
+          console.error("Caught error with stack trace:", error);
+        }
+      };
+
+      window.testBatchLogging = function () {
+        console.log("Starting batch logging test...");
+        for (let i = 0; i < 50; i++) {
+          console.log(`Batch log message ${i + 1}/50`);
+        }
+        console.log("Batch logging test completed!");
+      };
+
+      window.testRapidLogging = function () {
+        console.log("Starting rapid logging test...");
+        let count = 0;
+        const interval = setInterval(() => {
+          console.log(`Rapid log ${++count}`);
+          if (count >= 20) {
+            clearInterval(interval);
+            console.log("Rapid logging test completed!");
+          }
+        }, 50);
+      };
+
+      window.testCircularReference = function () {
+        const obj = { name: "Circular" };
+        obj.self = obj; // Create circular reference
+        console.log("Object with circular reference:", obj);
+      };
+
+      window.testLargeObject = function () {
+        const largeArray = Array(1000)
+          .fill(0)
+          .map((_, i) => ({
+            id: i,
+            value: Math.random(),
+            timestamp: Date.now(),
+          }));
+        console.log("Large array with 1000 items:", largeArray);
+      };
+
+      window.testUnicodeAndEmoji = function () {
+        console.log(
+          "Unicode test: 你好世界 🌍 مرحبا بالعالم 🚀 Здравствуй, мир! 🎉",
+        );
+        console.warn("Warning with emoji: ⚠️ This is a warning!");
+        console.error("Error with emoji: ❌ Something went wrong!");
+      };
+
+      // Auto-test on load
+      setTimeout(() => {
+        console.log("Logfire test page loaded successfully! 🎯");
+        console.info(
+          "Click the buttons above to test different logging scenarios.",
+        );
+      }, 1000);
+    </script>
+  </body>
+</html>
