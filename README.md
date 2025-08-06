@@ -1,6 +1,6 @@
 # vite-console-forward-plugin
 
-A Vite plugin that forwards browser console logs to the Vite dev server console and optionally to any OpenTelemetry-compatible backend for better debugging experience during development and production monitoring.
+A Vite plugin that forwards browser console logs to the Vite dev server console and optionally to any OpenTelemetry-compatible backend for better debugging experience during development.
 
 ## What it does
 
@@ -41,14 +41,12 @@ npm install @opentelemetry/api-logs @opentelemetry/sdk-logs @opentelemetry/expor
 
 ## Feature Comparison
 
-| Feature | Base Plugin (Copy/No Deps) | Full Plugin (NPM) |
-|---------|----------------------------|-------------------|
+| Feature | Base Plugin | OTEL Plugin |
+|---------|-------------|-------------|
 | Forward console logs to dev server | ✅ | ✅ |
-| Zero dependencies | ✅ | ✅ (OTEL is optional) |
-| Can be copied as single file | ✅ | ❌ |
-| OpenTelemetry export support | ❌ | ✅ (if deps installed) |
-| Production monitoring | ❌ | ✅ |
-| Multiple auth methods | ❌ | ✅ |
+| Zero dependencies | ✅ | ❌ (requires OTEL packages) |
+| Can be copied as single file | ✅ | ✅ (but needs OTEL deps) |
+| OpenTelemetry export support | ❌ | ✅ |
 
 ## Usage
 
@@ -181,11 +179,6 @@ VITE_OTEL_AUTH_TOKEN=your-auth-token-here
 VITE_OTEL_ENDPOINT=http://localhost:4318/v1/logs
 ```
 
-```bash
-# .env.production
-VITE_OTEL_AUTH_TOKEN=your-production-auth-token
-VITE_OTEL_ENDPOINT=https://your-otel-backend.com/v1/logs
-```
 
 ## Security Considerations
 
@@ -193,7 +186,6 @@ VITE_OTEL_ENDPOINT=https://your-otel-backend.com/v1/logs
 
 - **Never commit API keys**: Always use environment variables
 - **Client-side exposure**: API keys will be visible in the browser - use write-only tokens when possible
-- **Environment separation**: Use different tokens for development, staging, and production
 
 ### Content Security Policy
 
