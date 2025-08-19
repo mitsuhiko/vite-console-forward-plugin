@@ -23,7 +23,9 @@ Add the plugin to your `vite.config.ts`:
 
 ```typescript
 import { defineConfig } from "vite";
-import { consoleForwardPlugin } from "./vite-console-forward-plugin";
+import { consoleForwardPlugin } from "vite-console-forward-plugin";
+// or if you copied the plugin locally:
+// import { consoleForwardPlugin } from "./vite-console-forward-plugin";
 
 export default defineConfig({
   plugins: [

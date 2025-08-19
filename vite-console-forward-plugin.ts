@@ -180,7 +180,7 @@ ${levels
   .map(
     (level) => `
 console.${level} = function(...args) {
-  originalMethods.${level}(...args);
+  originalMethods.${level}.bind(console, ...args);
   const entry = createLogEntry("${level}", args);
   addToBuffer(entry);
 };`,
